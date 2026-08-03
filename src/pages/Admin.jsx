@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setCourses, addCourse, updateCourse, deleteCourse } from '../store/redux/courseSlice';
 import Header from '../components/Header';
 import { productService } from '../services/productService';
 
 const Admin = () => {
-  const [products, setProducts] = useState([]);
+  const dispatch = useDispatch();
+  const products = useSelector((state) => state.courses.list);
+
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentProduct, setCurrentProduct] = useState(null);
@@ -26,7 +30,7 @@ const Admin = () => {
     try {
       setLoading(true);
       const data = await productService.getAllProducts();
-      setProducts(data);
+      dispatch(setCourses(data));
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
@@ -52,8 +56,8 @@ const Admin = () => {
   const handleOpenEditModal = (product) => {
     setCurrentProduct(product);
     setFormData({
-      title: product.title || product.tittle || product.name || '',
-      subtitle: product.subtitle || product.subtittle || '',
+      title: product.title || product.name || '',
+      subtitle: product.subtitle || '',
       price: product.price || '',
       mentor: product.mentor || '',
       rolementor: product.rolementor || '',
@@ -81,14 +85,15 @@ const Admin = () => {
 
     try {
       if (currentProduct) {
-        await productService.updateProduct(currentProduct.id, formData);
+        const updated = await productService.updateProduct(currentProduct.id, formData);
+        dispatch(updateCourse(updated));
         alert('Produk berhasil diperbaharui');
       } else {
-        await productService.createProduct(formData);
+        const created = await productService.createProduct(formData);
+        dispatch(addCourse(created));
         alert('Produk berhasil ditambahkan');
       }
       handleCloseModal();
-      fetchProducts();
     } catch (error) {
       console.error('Error saving product:', error);
       alert('Gagal menyimpan data kursus.');
@@ -99,8 +104,8 @@ const Admin = () => {
     if (window.confirm('Apakah Anda yakin ingin menghapus kursus ini?')) {
       try {
         await productService.deleteProduct(id);
+        dispatch(deleteCourse(id));
         alert('Produk berhasil dihapus');
-        fetchProducts();
       } catch (error) {
         console.error('Error deleting product:', error);
       }
